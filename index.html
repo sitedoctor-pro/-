@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مكتبة وضعيات الشخصية الكرتونية</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text: #1F2937;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 30px;
+        }
+        .upload-section {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        input[type="file"] {
+            flex: 1;
+        }
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            text-align: center;
+            position: relative;
+        }
+        .card img {
+            max-width: 100%;
+            height: 200px;
+            object-fit: contain;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            background-color: #f9fafb;
+        }
+        .card h3 {
+            margin: 0 0 15px 0;
+            font-size: 18px;
+        }
+        .actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .btn-action {
+            padding: 8px 12px;
+            font-size: 14px;
+            border-radius: 6px;
+            flex: 1;
+        }
+        .btn-copy { background-color: #10B981; }
+        .btn-copy:hover { background-color: #059669; }
+        .btn-download { background-color: #F59E0B; }
+        .btn-download:hover { background-color: #D97706; }
+        .btn-delete {
+            background-color: #EF4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .btn-delete:hover { background-color: #DC2626; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎨 مكتبة الوضعيات ديالي</h1>
+
+    <div class="upload-section">
+        <input type="text" id="poseName" placeholder="سمية الوضعية (مثلا: الشرح، التفكير...)">
+        <input type="file" id="poseImage" accept="image/*">
+        <button onclick="addPose()">زيد الوضعية ➕</button>
+    </div>
+
+    <div class="gallery" id="gallery">
+        <!-- الصور غيبانو هنا -->
+    </div>
+</div>
+
+<script>
+    // جلب الوضعيات من اللوكال ستوراج أو إنشاء مصفوفة فارغة
+    let poses = JSON.parse(localStorage.getItem('myPoses')) || [];
+
+    // دالة باش نزيدو وضعية جديدة
+    function addPose() {
+        const nameInput = document.getElementById('poseName').value;
+        const fileInput = document.getElementById('poseImage').files[0];
+
+        if (!nameInput || !fileInput) {
+            alert('عافاك دخل سمية الوضعية واختار الصورة!');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const base64Image = e.target.result;
+            
+            const newPose = {
+                id: Date.now(),
+                name: nameInput,
+                image: base64Image
+            };
+
+            poses.push(newPose);
+            saveToStorage();
+            renderGallery();
+
+            // تفريغ الخانات بعد الإضافة
+            document.getElementById('poseName').value = '';
+            document.getElementById('poseImage').value = '';
+        };
+        
+        reader.readAsDataURL(fileInput); // تحويل الصورة لـ Base64
+    }
+
+    // دالة لحفظ البيانات في اللوكال ستوراج
+    function saveToStorage() {
+        try {
+            localStorage.setItem('myPoses', JSON.stringify(poses));
+        } catch (e) {
+            alert('المساحة ديال المتصفح عمرات! اللوكال ستوراج كيهز تقريبا 5MB. حاول تمسح شي صور قدام.');
+        }
+    }
+
+    // دالة لنسخ الصورة
+    async function copyImage(base64Data) {
+        try {
+            const response = await fetch(base64Data);
+            const blob = await response.blob();
+            await navigator.clipboard.write([
+                new ClipboardItem({
+                    [blob.type]: blob
+                })
+            ]);
+            alert('✅ تم نسخ الصورة بنجاح! تقدر دير كولي دابا.');
+        } catch (err) {
+            console.error(err);
+            alert('وقع شي مشكل فنسخ الصورة. المتصفح ديالك يقدر ما يدعمش هاد الخاصية، جرب التحميل.');
+        }
+    }
+
+    // دالة لتحميل الصورة
+    function downloadImage(base64Data, imageName) {
+        const link = document.createElement('a');
+        link.href = base64Data;
+        link.download = `pose_${imageName}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // دالة لمسح وضعية
+    function deletePose(id) {
+        if(confirm('واش متأكد بغيتي تمسح هاد الوضعية؟')) {
+            poses = poses.filter(pose => pose.id !== id);
+            saveToStorage();
+            renderGallery();
+        }
+    }
+
+    // دالة باش نبينو الصور فالمعرض
+    function renderGallery() {
+        const gallery = document.getElementById('gallery');
+        gallery.innerHTML = '';
+
+        poses.forEach(pose => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <button class="btn-delete" onclick="deletePose(${pose.id})">X</button>
+                <img src="${pose.image}" alt="${pose.name}">
+                <h3>${pose.name}</h3>
+                <div class="actions">
+                    <button class="btn-action btn-copy" onclick="copyImage('${pose.image}')">نسخ 📋</button>
+                    <button class="btn-action btn-download" onclick="downloadImage('${pose.image}', '${pose.name}')">تحميل ⬇️</button>
+                </div>
+            `;
+            gallery.appendChild(card);
+        });
+    }
+
+    // تشغيل الدالة فاش كتحل الصفحة
+    renderGallery();
+</script>
+
+</body>
+</html>
